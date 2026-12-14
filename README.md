@@ -19,7 +19,7 @@ Copy `main.js` and `manifest.json` into `<vault>/.obsidian/plugins/jira-link-emb
 ## Release
 Bump `version` in `manifest.json`, `package.json` and `versions.json`, commit, then:
 ```bash
-git tag 0.1.1 && git push origin 0.1.1
+git tag 0.1.0 && git push origin 0.1.0
 ```
 The GitHub Action builds and publishes a release with `main.js` and `manifest.json` attached. Tags have no `v` prefix.
 

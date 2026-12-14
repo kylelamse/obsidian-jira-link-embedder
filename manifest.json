@@ -1,7 +1,7 @@
 {
   "id": "jira-link-embedder",
   "name": "Jira Link Embedder",
-  "version": "0.1.1",
+  "version": "0.1.0",
   "minAppVersion": "1.0.0",
   "description": "Paste a Jira issue key like AGILE-2345 and it becomes a Markdown link to your Jira instance.",
   "author": "Kyle Lamse",
