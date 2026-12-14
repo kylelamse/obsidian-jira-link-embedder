@@ -15,3 +15,13 @@ Copy `main.js` and `manifest.json` into `<vault>/.obsidian/plugins/jira-link-emb
 
 ## Develop
 `npm run dev` (watch) · `npm test` (unit tests for key parsing/formatting)
+
+## Release
+Bump `version` in `manifest.json`, `package.json` and `versions.json`, commit, then:
+```bash
+git tag 0.1.0 && git push origin 0.1.0
+```
+The GitHub Action builds and publishes a release with `main.js` and `manifest.json` attached. Tags have no `v` prefix.
+
+## License
+MIT
