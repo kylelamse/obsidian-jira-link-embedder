@@ -3,7 +3,7 @@
 Paste a Jira issue key like `AGILE-2345` into a note and it becomes
 `[AGILE-2345](https://yourcompany.atlassian.net/browse/AGILE-2345)`.
 
-- Only converts when the **entire clipboard** is a single issue key; other pastes are untouched.
+- A lone key on the clipboard becomes a link. Longer pasted text has every upper-case key linked (existing links, URLs and inline code are skipped); restrict this with the optional project-keys setting.
 - Command **Convert selected issue key to Jira link** for text already in a note.
 - Settings: URL template (`{key}` placeholder, or a bare base URL) and an on/off toggle for paste conversion.
 

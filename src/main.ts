@@ -1,14 +1,18 @@
 import { App, Editor, Notice, Plugin, PluginSettingTab, Setting } from "obsidian";
-import { formatLink, parseIssueKey } from "./format";
+import { formatLink, linkKeysInText, parseIssueKey } from "./format";
 
 interface JiraLinkSettings {
   urlTemplate: string;
   autoConvertOnPaste: boolean;
+  convertInText: boolean;
+  projectKeys: string;
 }
 
 const DEFAULT_SETTINGS: JiraLinkSettings = {
   urlTemplate: "https://yourcompany.atlassian.net/browse/{key}",
   autoConvertOnPaste: true,
+  convertInText: true,
+  projectKeys: "",
 };
 
 export default class JiraLinkEmbedder extends Plugin {
@@ -20,10 +24,19 @@ export default class JiraLinkEmbedder extends Plugin {
     this.registerEvent(
       this.app.workspace.on("editor-paste", (evt: ClipboardEvent, editor: Editor) => {
         if (!this.settings.autoConvertOnPaste || evt.defaultPrevented) return;
-        const key = parseIssueKey(evt.clipboardData?.getData("text/plain") ?? "");
-        if (!key) return;
+        const text = evt.clipboardData?.getData("text/plain") ?? "";
+        const key = parseIssueKey(text);
+        if (key) {
+          evt.preventDefault();
+          editor.replaceSelection(formatLink(key, this.settings.urlTemplate));
+          return;
+        }
+        if (!this.settings.convertInText) return;
+        const projects = this.settings.projectKeys.split(",");
+        const linked = linkKeysInText(text, this.settings.urlTemplate, projects);
+        if (linked === text) return;
         evt.preventDefault();
-        editor.replaceSelection(formatLink(key, this.settings.urlTemplate));
+        editor.replaceSelection(linked);
       })
     );
 
@@ -80,6 +93,26 @@ class JiraLinkSettingTab extends PluginSettingTab {
       .addToggle((t) =>
         t.setValue(this.plugin.settings.autoConvertOnPaste).onChange(async (v) => {
           this.plugin.settings.autoConvertOnPaste = v;
+          await this.plugin.saveSettings();
+        })
+      );
+  
+    new Setting(containerEl)
+      .setName("Convert keys inside longer text")
+      .setDesc("When pasting text that contains issue keys, link each one. Existing links, URLs and inline code are skipped.")
+      .addToggle((t) =>
+        t.setValue(this.plugin.settings.convertInText).onChange(async (v) => {
+          this.plugin.settings.convertInText = v;
+          await this.plugin.saveSettings();
+        })
+      );
+
+    new Setting(containerEl)
+      .setName("Project keys (optional)")
+      .setDesc("Comma-separated, e.g. AGILE, OPS. If set, only these projects are linked inside longer text. Recommended, to avoid matches like UTF-8.")
+      .addText((t) =>
+        t.setValue(this.plugin.settings.projectKeys).onChange(async (v) => {
+          this.plugin.settings.projectKeys = v;
           await this.plugin.saveSettings();
         })
       );
