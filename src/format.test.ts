@@ -39,3 +39,21 @@ test("skips existing links, urls, code", () => {
 test("respects project allowlist", () => {
   assert.equal(linkKeysInText("UTF-8 AGILE-5", T, ["agile"]), "UTF-8 [AGILE-5](https://x.io/browse/AGILE-5)");
 });
+
+import { keyBeforeCursor } from "./format.ts";
+
+test("typing: detects key before cursor", () => {
+  assert.deepEqual(keyBeforeCursor("see AGILE-12"), { start: 4, key: "AGILE-12" });
+  assert.deepEqual(keyBeforeCursor("(OPS-3"), { start: 1, key: "OPS-3" });
+});
+
+test("typing: ignores code, links, urls, lowercase, partial words", () => {
+  for (const s of ["`AGILE-1", "[AGILE-1", "[x](AGILE-1", "https://a/b?id=AGILE-1", "xAGILE-1", "agile-1", "see AGILE-", "a/AGILE-1"]) {
+    assert.equal(keyBeforeCursor(s), null, s);
+  }
+});
+
+test("typing: respects allowlist", () => {
+  assert.equal(keyBeforeCursor("UTF-8", ["AGILE"]), null);
+  assert.equal(keyBeforeCursor("AGILE-8", ["agile"])?.key, "AGILE-8");
+});

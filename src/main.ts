@@ -1,10 +1,13 @@
 import { App, Editor, Notice, Plugin, PluginSettingTab, Setting } from "obsidian";
-import { formatLink, linkKeysInText, parseIssueKey } from "./format";
+import { EditorView } from "@codemirror/view";
+import { syntaxTree } from "@codemirror/language";
+import { formatLink, keyBeforeCursor, linkKeysInText, parseIssueKey, TYPING_TERMINATOR } from "./format";
 
 interface JiraLinkSettings {
   urlTemplate: string;
   autoConvertOnPaste: boolean;
   convertInText: boolean;
+  convertWhileTyping: boolean;
   projectKeys: string;
 }
 
@@ -12,6 +15,7 @@ const DEFAULT_SETTINGS: JiraLinkSettings = {
   urlTemplate: "https://yourcompany.atlassian.net/browse/{key}",
   autoConvertOnPaste: true,
   convertInText: true,
+  convertWhileTyping: true,
   projectKeys: "",
 };
 
@@ -37,6 +41,28 @@ export default class JiraLinkEmbedder extends Plugin {
         if (linked === text) return;
         evt.preventDefault();
         editor.replaceSelection(linked);
+      })
+    );
+
+    this.registerEditorExtension(
+      EditorView.inputHandler.of((view, from, to, text) => {
+        if (!this.settings.convertWhileTyping || from !== to || !TYPING_TERMINATOR.test(text)) return false;
+        const line = view.state.doc.lineAt(from);
+        const hit = keyBeforeCursor(line.text.slice(0, from - line.from), this.settings.projectKeys.split(","));
+        if (!hit) return false;
+        try {
+          if (/code/i.test(syntaxTree(view.state).resolveInner(from, -1).name)) return false;
+        } catch {
+          /* no syntax tree available; fall through */
+        }
+        const start = line.from + hit.start;
+        const link = formatLink(hit.key, this.settings.urlTemplate) + text;
+        view.dispatch({
+          changes: { from: start, to: from, insert: link },
+          selection: { anchor: start + link.length },
+          userEvent: "input.type",
+        });
+        return true;
       })
     );
 
@@ -98,6 +124,16 @@ class JiraLinkSettingTab extends PluginSettingTab {
       );
   
     new Setting(containerEl)
+      .setName("Convert while typing")
+      .setDesc("Typing an issue key followed by a space or punctuation turns it into a link. Ctrl+Z undoes it. Skips code, existing links and URLs.")
+      .addToggle((t) =>
+        t.setValue(this.plugin.settings.convertWhileTyping).onChange(async (v) => {
+          this.plugin.settings.convertWhileTyping = v;
+          await this.plugin.saveSettings();
+        })
+      );
+
+    new Setting(containerEl)
       .setName("Convert keys inside longer text")
       .setDesc("When pasting text that contains issue keys, link each one. Existing links, URLs and inline code are skipped.")
       .addToggle((t) =>
@@ -109,7 +145,7 @@ class JiraLinkSettingTab extends PluginSettingTab {
 
     new Setting(containerEl)
       .setName("Project keys (optional)")
-      .setDesc("Comma-separated, e.g. AGILE, OPS. If set, only these projects are linked inside longer text. Recommended, to avoid matches like UTF-8.")
+      .setDesc("Comma-separated, e.g. AGILE, OPS. If set, only these projects are linked inside longer pasted text and while typing. Recommended, to avoid matches like UTF-8.")
       .addText((t) =>
         t.setValue(this.plugin.settings.projectKeys).onChange(async (v) => {
           this.plugin.settings.projectKeys = v;

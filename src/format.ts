@@ -29,3 +29,26 @@ export function linkKeysInText(text: string, template: string, projects: string[
     return formatLink(key, template);
   });
 }
+
+/**
+ * Called when a "terminator" char (space, punctuation) is typed. `before` is the line
+ * text up to the cursor. Returns the key just typed and where it starts, or null if
+ * the key is absent, inside inline code / a link / a URL, or not an allowed project.
+ */
+export function keyBeforeCursor(before: string, projects: string[] = []): { start: number; key: string } | null {
+  const m = /(?<![A-Za-z0-9_\-\/.=?&#:])([A-Z][A-Z0-9_]+-\d+)$/.exec(before);
+  if (!m) return null;
+  const start = m.index;
+  const head = before.slice(0, start);
+  if ((head.match(/`/g) ?? []).length % 2 === 1) return null; // inline code
+  if (head.lastIndexOf("[") > head.lastIndexOf("]")) return null; // inside [link text
+  if (/\]\([^)]*$/.test(head)) return null; // inside (link url
+  if (/\S*:\/\/\S*$/.test(head)) return null; // inside a bare URL
+  const allow = projects.map((p) => p.trim().toUpperCase()).filter(Boolean);
+  const key = m[1];
+  if (allow.length && !allow.includes(key.slice(0, key.lastIndexOf("-")))) return null;
+  return { start, key };
+}
+
+/** Characters that finish a word and trigger conversion while typing. */
+export const TYPING_TERMINATOR = /^[\s.,;:!?)]$/;

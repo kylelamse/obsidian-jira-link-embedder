@@ -4,6 +4,7 @@ Paste a Jira issue key like `AGILE-2345` into a note and it becomes
 `[AGILE-2345](https://yourcompany.atlassian.net/browse/AGILE-2345)`.
 
 - A lone key on the clipboard becomes a link. Longer pasted text has every upper-case key linked (existing links, URLs and inline code are skipped); restrict this with the optional project-keys setting.
+- Typing a key then a space or punctuation links it live (toggle in settings; skips code, links and URLs).
 - Command **Convert selected issue key to Jira link** for text already in a note.
 - Settings: URL template (`{key}` placeholder, or a bare base URL) and an on/off toggle for paste conversion.
 
@@ -19,7 +20,7 @@ Copy `main.js` and `manifest.json` into `<vault>/.obsidian/plugins/jira-link-emb
 ## Release
 Bump `version` in `manifest.json`, `package.json` and `versions.json`, commit, then:
 ```bash
-git tag 0.1.1 && git push origin 0.1.1
+git tag 0.2.0 && git push origin 0.2.0
 ```
 The GitHub Action builds and publishes a release with `main.js` and `manifest.json` attached. Tags have no `v` prefix.
 
