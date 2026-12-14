@@ -1,6 +1,6 @@
 {
   "name": "obsidian-jira-link-embedder",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Obsidian plugin that turns pasted Jira issue keys into Markdown links.",
   "main": "main.js",
   "scripts": {
